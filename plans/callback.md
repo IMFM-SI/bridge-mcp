@@ -97,11 +97,15 @@ structure Database where
 ```
 I propose we use the same signature as `sqlFunction`. 
 - Can we do a similar thing in PostgreSQL?
-    Claude says:
+    - Claude says:
         Partly. PostgreSQL can run Python functions (PL/Python), but they must be installed on
         the database server with `CREATE FUNCTION`; a program cannot register them on its
         connection the way SQLite allows. Out of scope for this plan.
-    TODO: Verify this
+    - Documentation extract: 
+        > CREATE FUNCTION defines a new function. CREATE OR REPLACE FUNCTION will either create a new function, or replace an existing definition. To be able to define a function, the user must have the USAGE privilege on the language.
+
+    - Links to documentation:
+        - [https://www.postgresql.org/docs/current/plpython-funcs.html](https://www.postgresql.org/docs/current/plpython-funcs.html)
 
 
 # Concrete implementation
