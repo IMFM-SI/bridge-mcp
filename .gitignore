@@ -9,3 +9,5 @@ dist/
 .ruff_cache/
 data/*.db
 src/bridge_mcp/mathql/databases/sym-ob-small.db
+
+.claude

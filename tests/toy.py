@@ -3,6 +3,7 @@
 from collections.abc import Sequence
 
 from bridge_mcp.mathql.database import (
+    CallbackFunction,
     Column,
     Database,
     ForeignKey,
@@ -44,6 +45,10 @@ def plus(args: Sequence[object]) -> object:
             raise MathQLError("plus expects two integers")
 
 
+def double(x: int) -> int:
+    return 2 * x
+
+
 DATABASE = Database(
     overview="toy",
     constants=(),
@@ -51,4 +56,5 @@ DATABASE = Database(
     examples=(),
     sql_functions=(SqlFunction("size", (StringType(),), IntType(), "length"),),
     post_functions=(PostFunction("plus", (IntType(), IntType()), IntType(), plus),),
+    callback_functions=(CallbackFunction("double", (IntType(),), IntType(), double),),
 )

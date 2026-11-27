@@ -98,6 +98,26 @@ class PostFunction:
 
 
 @dataclass(frozen=True)
+class CallbackFunction:
+    """A Python function a query can call while SQLite reads the rows: its MathQL name,
+    its signature, an implementation over the decoded argument values, and a human
+    description. SQLite knows it as `mathql_` followed by its name."""
+
+    name: str
+    arg_types: tuple[Ty, ...]
+    result_ty: Ty
+    implementation: Callable[..., object]
+    doc: str = ""
+
+    @property
+    def sql_name(self) -> str:
+        return f"mathql_{self.name}"
+
+    def signature(self) -> Signature:
+        return Signature(self.arg_types, self.result_ty)
+
+
+@dataclass(frozen=True)
 class Example:
     note: str
     query: Mapping[str, object]
@@ -111,6 +131,17 @@ class Database:
     examples: tuple[Example, ...]
     sql_functions: tuple[SqlFunction, ...] = ()
     post_functions: tuple[PostFunction, ...] = ()
+    callback_functions: tuple[CallbackFunction, ...] = ()
+
+    def __post_init__(self) -> None:
+        names = [f.name for f in self.query_functions()]
+        duplicates = sorted({name for name in names if names.count(name) > 1})
+        if duplicates:
+            raise ValueError(f"functions declared twice: {', '.join(duplicates)}")
+
+    def query_functions(self) -> tuple[SqlFunction | CallbackFunction, ...]:
+        """The functions callable in the condition, the output, and the order."""
+        return (*self.sql_functions, *self.callback_functions)
 
     def domain_context(self) -> dict[str, DomainTy]:
         return {
@@ -130,7 +161,7 @@ class Database:
         return Context(
             domains=self.domain_context(),
             idents=idents,
-            functions={f.name: f.signature() for f in self.sql_functions},
+            functions={f.name: f.signature() for f in self.query_functions()},
         )
 
     def post_context(self) -> Context:
@@ -161,5 +192,14 @@ class Database:
                 for name, schema in self.domains.items()
             ],
             "constants": [{"name": c.name, "type": render_type(c.ty)} for c in self.constants],
+            "functions": [
+                {
+                    "name": f.name,
+                    "arguments": [render_type(t) for t in f.arg_types],
+                    "result": render_type(f.result_ty),
+                    "doc": f.doc,
+                }
+                for f in self.callback_functions
+            ],
             "examples": [{"note": e.note, "query": e.query} for e in self.examples],
         }

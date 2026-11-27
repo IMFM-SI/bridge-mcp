@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 
+from bridge_mcp import databases
 from bridge_mcp.mathql.database import Database
 from bridge_mcp.mathql.databases import math_data, sym_ob_small
 from bridge_mcp.mathql.execute import compiled_sql_query, database_path, safe_alias_predicate
@@ -63,7 +64,7 @@ def connection() -> sqlite3.Connection:
     path = database_path()
     if not path.exists():
         pytest.skip(f"{path} not present")
-    return sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    return databases._open(math_data.database, path).connection
 
 
 @pytest.fixture

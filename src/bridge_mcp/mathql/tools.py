@@ -24,7 +24,8 @@ grammar."""
 
 
 def _database_section(name: str, schema: dict[str, Any]) -> list[str]:
-    """The instruction lines for one database: overview, domains, two examples."""
+    """The instruction lines for one database: overview, domains, callback functions, two
+    examples."""
     lines = [f"## Database `{name}`", schema["overview"], "", "### Domains and fields"]
     for domain in schema["domains"]:
         lines.append(f"- {domain['name']}: {domain['doc']}")
@@ -39,6 +40,13 @@ def _database_section(name: str, schema: dict[str, Any]) -> list[str]:
             )
             for field in domain["domainFields"]:
                 lines.append(f"    {field['label']} → {field['domain']} — {field['doc']}")
+    if schema["functions"]:
+        lines += ["", "### Functions, written `f(x, y)`"]
+        for function in schema["functions"]:
+            arguments = ", ".join(function["arguments"])
+            lines.append(
+                f"- {function['name']}({arguments}) : {function['result']} — {function['doc']}"
+            )
     lines += ["", "### Examples (call `describe` for the full list)"]
     for example in schema["examples"][:2]:
         lines.append(f"- {example['note']}: {json.dumps(example['query'])}")

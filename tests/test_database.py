@@ -1,9 +1,14 @@
 """Checks for the math_data database: SQL rendering and the schema description."""
 
+import dataclasses
 from typing import Any
 
+import pytest
+
+from bridge_mcp.mathql.database import CallbackFunction, SqlFunction
 from bridge_mcp.mathql.databases.math_data import database
 from bridge_mcp.mathql.execute import compiled_sql_query
+from bridge_mcp.mathql.types import IntType, StringType
 from tests.aliases import safe_alias
 
 _safe_alias = safe_alias(database)
@@ -68,3 +73,29 @@ def test_describe() -> None:
     links = {f["label"]: f["domain"] for f in domains[0]["domainFields"]}
     assert links == {"source": "Source", "automorphism_group": "Group"}
     assert all("output" in e["query"] for e in described["examples"])
+
+
+def _double(x: int) -> int:
+    return 2 * x
+
+
+DOUBLE = CallbackFunction("double", (IntType(),), IntType(), _double, doc="twice x")
+
+
+def test_callback_sql_name_has_prefix() -> None:
+    assert DOUBLE.sql_name == "mathql_double"
+
+
+def test_describe_lists_callback_functions() -> None:
+    described: Any = dataclasses.replace(database, callback_functions=(DOUBLE,)).describe()
+    assert described["functions"] == [
+        {"name": "double", "arguments": ["int"], "result": "int", "doc": "twice x"}
+    ]
+
+
+def test_a_function_declared_twice_is_rejected() -> None:
+    sql_double = SqlFunction("double", (StringType(),), IntType(), "length")
+    with pytest.raises(ValueError, match="functions declared twice: double"):
+        dataclasses.replace(
+            database, sql_functions=(sql_double,), callback_functions=(DOUBLE,)
+        )

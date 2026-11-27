@@ -152,6 +152,17 @@ def test_call_compiles_to_its_sql_name() -> None:
     assert rendered.endswith('WHERE ("length"(c1."graph6") > 2)')
 
 
+def test_callback_call_compiles_to_its_prefixed_sql_name() -> None:
+    rendered = _rendered(
+        {
+            "domains": [["g", "Graph"]],
+            "output": [["n", "g.n"]],
+            "condition": "double(g.n) > 2",
+        }
+    )
+    assert rendered.endswith('WHERE ("mathql_double"(c1."n") > 2)')
+
+
 def test_call_nests_and_serves_as_an_output_column() -> None:
     rendered = _rendered(
         {

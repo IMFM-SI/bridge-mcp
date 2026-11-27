@@ -312,3 +312,8 @@ I propose we use the same signature as `sqlFunction`.
     - a function raising `MathQLError` yields NULL for that row only;
     - a function returning the wrong type stops the query;
     - two functions with the same name are rejected.
+
+
+
+TODO ADD
+- close concection after _open

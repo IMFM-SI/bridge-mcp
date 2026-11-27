@@ -113,6 +113,14 @@ def test_function_calls() -> None:
     assert not _elaborates([("n", "g.n")], "size(g.graph6)")  # a condition is checked at bool
 
 
+def test_callback_function_calls() -> None:
+    assert _elaborates([("n", "g.n")], "double(g.n) > 2")
+    assert _elaborates([("k", "double(g.n)")], "double(double(g.n)) > g.n")
+    assert not _elaborates([("n", "g.n")], "double(g.graph6) > 2")  # the argument is a string
+    assert not _elaborates([("n", "g.n")], "double(g.n, g.n) > 2")  # too many arguments
+    assert not _elaborates([("n", "g.n")], "double(g.n)")  # a condition is checked at bool
+
+
 def test_a_call_denotes_no_object() -> None:
     ctx = CONTEXT.extend_domain_ident("g", "Graph")
     with pytest.raises(MathQLError):

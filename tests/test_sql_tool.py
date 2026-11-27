@@ -11,8 +11,6 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
 from bridge_mcp import databases
-from bridge_mcp.connection import open_read_only, restrict_to_queries
-from bridge_mcp.databases import Open
 from bridge_mcp.mathql.databases.math_data import database
 from bridge_mcp.sql import tools
 
@@ -28,14 +26,12 @@ def app(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[MCPServer]:
     writer.execute("INSERT INTO blobs VALUES (x'0f10')")
     writer.commit()
     writer.close()
-    connection = open_read_only(file)
-    restrict_to_queries(connection)
-    opened = Open(database, connection, lambda name: True)
+    opened = databases._open(database, file)
     monkeypatch.setattr(databases, "DATABASES", {"probe": opened})
     mcp = MCPServer("test")
     tools.register(mcp)
     yield mcp
-    connection.close()
+    opened.connection.close()
 
 
 def call(app: MCPServer, **arguments: Any) -> Any:
@@ -95,6 +91,18 @@ def test_the_tool_uses_the_connection_the_server_opened(app: MCPServer) -> None:
 def test_a_statement_beyond_a_query_is_reported(app: MCPServer, statement: str) -> None:
     with pytest.raises(ToolError):
         call(app, statement=statement)
+
+
+def test_a_callback_function_is_callable_by_its_sql_name(app: MCPServer) -> None:
+    statement = (
+        "SELECT mathql_non_edges(num_vertices, 0) AS missing FROM graph ORDER BY graph6"
+    )
+    assert call(app, statement=statement) == {"result": [[["missing", 1]], [["missing", 3]]]}
+
+
+def test_a_callback_function_given_text_is_reported(app: MCPServer) -> None:
+    with pytest.raises(ToolError, match="user-defined function raised exception"):
+        call(app, statement="SELECT mathql_non_edges('abc', 'x')")
 
 
 def test_a_malformed_statement_is_reported(app: MCPServer) -> None:

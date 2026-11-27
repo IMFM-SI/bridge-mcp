@@ -252,7 +252,7 @@ def compile_query(
         **{c.name: ConstEntry(c.sql) for c in database.constants},
         **{b.var: DomainEntry(b.domain) for b in q.variables},
     }
-    functions = {f.name: f.sql_name for f in database.sql_functions}
+    functions = {f.name: f.sql_name for f in database.query_functions()}
     ctx = SqlContext(
         idents=idents,
         schemas=database.domains,

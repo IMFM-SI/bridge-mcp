@@ -6,6 +6,7 @@ from collections.abc import Callable, Iterator
 
 import pytest
 
+from bridge_mcp import databases
 from bridge_mcp.mathql.databases.math_data import database
 from bridge_mcp.mathql.errors import MathQLError
 from bridge_mcp.mathql.execute import database_path, run_query, safe_alias_predicate
@@ -18,7 +19,7 @@ DB = database_path()
 def connection() -> Iterator[sqlite3.Connection]:
     if not DB.exists():
         pytest.skip(f"{DB} not present; run python -m bridge_mcp.generate graphs")
-    conn = sqlite3.connect(DB)
+    conn = databases._open(database, DB).connection
     yield conn
     conn.close()
 
@@ -171,6 +172,26 @@ def test_postprocess_appends_its_columns(connection: sqlite3.Connection) -> None
         },
     )
     assert rows == [[("n", 3), ("k", 4), ("m", 8)]]
+
+
+def test_a_callback_function_finds_the_complete_graphs(
+    connection: sqlite3.Connection, is_safe_alias: Callable[[str], bool]
+) -> None:
+    """The complete graphs, one on each number of vertices, are the graphs no edge is
+    missing from."""
+    rows = run_query(
+        connection,
+        database,
+        is_safe_alias,
+        {
+            "domains": [["g", "Graph"]],
+            "output": [["n", "g.num_vertices"], ["m", "g.num_edges"]],
+            "condition": "non_edges(g.num_vertices, g.num_edges) == 0",
+            "order": [["g.num_vertices", "asc"]],
+        },
+    )
+    assert rows
+    assert rows == [[("n", n), ("m", n * (n - 1) // 2)] for n in range(1, len(rows) + 1)]
 
 
 def test_the_two_stages_agree_on_the_same_row(

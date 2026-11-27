@@ -17,7 +17,7 @@ from typing import Any, assert_never
 
 from bridge_mcp.mathql import expr, query, sql
 from bridge_mcp.mathql.compile import compile_query
-from bridge_mcp.mathql.database import Database, PostFunction
+from bridge_mcp.mathql.database import CallbackFunction, Database, PostFunction
 from bridge_mcp.mathql.errors import MathQLError
 from bridge_mcp.mathql.operators import BinaryOp, ComparisonOp, UnaryOp
 from bridge_mcp.mathql.query_json import from_json
@@ -91,6 +91,57 @@ def _as_str(value: object) -> str:
         return value
     else:
         raise MathQLError(f"expected a string, got {value!r}")
+
+
+def _encode_cell(ty: Ty, value: object) -> int | str | None:
+    """A value as SQLite stores it at `ty`, the inverse of `_decode_cell`: a boolean as 0
+    or 1, a list or a product as JSON text, and None as NULL."""
+    if value is None:
+        return None
+    else:
+        match ty:
+            case IntType():
+                return _as_int(value)
+            case BoolType():
+                return int(_as_bool(value))
+            case StringType():
+                return _as_str(value)
+            case ListType() | ProductType():
+                return canonical(value)
+        assert_never(ty)
+
+
+def _as_callback(function: CallbackFunction) -> Callable[..., int | str | None]:
+    """`function` as SQLite calls it: on the stored argument values, returning the stored
+    result. A NULL argument yields NULL without calling the implementation. A
+    `MathQLError`, `ValueError` or `ArithmeticError` from the implementation yields
+    NULL, so one row it rejects does not abort the query."""
+
+    def call(*cells: object) -> int | str | None:
+        if any(cell is None for cell in cells):
+            return None
+        args = [
+            _decode_cell(ty, cell) for ty, cell in zip(function.arg_types, cells, strict=True)
+        ]
+        try:
+            result = function.implementation(*args)
+        except (MathQLError, ValueError, ArithmeticError):
+            return None
+        return _encode_cell(function.result_ty, result)
+
+    return call
+
+
+def register_callbacks(connection: sqlite3.Connection, database: Database) -> None:
+    """Make each callback function of `database` callable on `connection` under its SQL
+    name."""
+    for function in database.callback_functions:
+        connection.create_function(
+            function.sql_name,
+            len(function.arg_types),
+            _as_callback(function),
+            deterministic=True,
+        )
 
 
 def _eval_unary_op(op: UnaryOp, value: object) -> object:
