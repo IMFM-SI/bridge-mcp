@@ -158,7 +158,7 @@ def register(mcp: MCPServer) -> None:
     @mcp.tool()
     @anticipating(ValueError)
     def describe(database: str | None = None) -> dict[str, object]:
-        """Describe a database: its domains, fields, constants, and examples.
+        """Describe a database: its domains, fields, constants, functions, and examples.
 
         With no `database`, list the available databases and their overviews.
         """
