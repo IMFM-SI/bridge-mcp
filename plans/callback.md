@@ -142,10 +142,7 @@ I propose we use the same signature as `sqlFunction`.
     ```
     - On line 133 `functions={f.name: f.signature() for f in self.sql_functions},` turns into
     ```py
-    functions={
-        f.name: f.signature()
-        for f in (*self.sql_functions, *self.callback_functions)
-    },
+    functions = ({f.name: f.signature() for f in (*self.sql_functions, *self.callback_functions)},)
     ```
     - Add `"functions"` to `describe` (line 144)
     ```py
@@ -232,7 +229,9 @@ I propose we use the same signature as `sqlFunction`.
         def call(*cells: object) -> int | str | None:
             if any(cell is None for cell in cells):
                 return None
-            args = [_decode_cell(ty, cell) for ty, cell in zip(function.arg_types, cells, strict=True)]
+            args = [
+                _decode_cell(ty, cell) for ty, cell in zip(function.arg_types, cells, strict=True)
+            ]
             try:
                 result = function.implementation(*args)
             except (MathQLError, ValueError, ArithmeticError):
