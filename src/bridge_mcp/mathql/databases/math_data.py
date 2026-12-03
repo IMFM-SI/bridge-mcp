@@ -124,6 +124,18 @@ database = Database(
             },
         ),
         Example(
+            "the degree sum of the graphs on 3 vertices: always twice the edges",
+            {
+                "domains": [["g", "Graph"]],
+                "output": [
+                    ["degree_sequence", "g.degree_sequence"],
+                    ["num_edges", "g.num_edges"],
+                ],
+                "condition": "g.num_vertices == 3",
+                "postprocess": [["degree_sum", "degree_sum(degree_sequence)"]],
+            },
+        ),
+        Example(
             "forests (girth undefined) on at most 4 vertices",
             {
                 "domains": [["g", "Graph"]],
@@ -219,5 +231,6 @@ database = Database(
             },
         ),
     ),
+    post_functions=(functions.DEGREE_SUM,),
     callback_functions=(functions.NON_EDGES,),
 )

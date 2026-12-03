@@ -84,14 +84,15 @@ class SqlFunction:
 
 @dataclass(frozen=True)
 class PostFunction:
-    """A function callable in the postprocess clause: its MathQL name, its signature, and
-    an implementation over the decoded argument values, raising `MathQLError` on an
-    argument it rejects."""
+    """A function callable in the postprocess clause: its MathQL name, its signature, an
+    implementation over the decoded argument values, raising `MathQLError` on an
+    argument it rejects, and a human description."""
 
     name: str
     arg_types: tuple[Ty, ...]
     result_ty: Ty
     implementation: Callable[[Sequence[object]], object]
+    doc: str = ""
 
     def signature(self) -> Signature:
         return Signature(self.arg_types, self.result_ty)
@@ -123,6 +124,25 @@ class Example:
     query: Mapping[str, object]
 
 
+def _reject_duplicate_names(
+    functions: Sequence[SqlFunction | PostFunction | CallbackFunction],
+) -> None:
+    names = [f.name for f in functions]
+    duplicates = sorted({name for name in names if names.count(name) > 1})
+    if duplicates:
+        raise ValueError(f"functions declared twice: {', '.join(duplicates)}")
+
+
+def _describe_function(f: PostFunction | CallbackFunction) -> dict[str, object]:
+    """A documented function as JSON."""
+    return {
+        "name": f.name,
+        "arguments": [render_type(t) for t in f.arg_types],
+        "result": render_type(f.result_ty),
+        "doc": f.doc,
+    }
+
+
 @dataclass(frozen=True)
 class Database:
     overview: str
@@ -134,10 +154,8 @@ class Database:
     callback_functions: tuple[CallbackFunction, ...] = ()
 
     def __post_init__(self) -> None:
-        names = [f.name for f in self.query_functions()]
-        duplicates = sorted({name for name in names if names.count(name) > 1})
-        if duplicates:
-            raise ValueError(f"functions declared twice: {', '.join(duplicates)}")
+        _reject_duplicate_names(self.query_functions())
+        _reject_duplicate_names(self.post_functions)
 
     def query_functions(self) -> tuple[SqlFunction | CallbackFunction, ...]:
         """The functions callable in the condition, the output, and the order."""
@@ -192,14 +210,7 @@ class Database:
                 for name, schema in self.domains.items()
             ],
             "constants": [{"name": c.name, "type": render_type(c.ty)} for c in self.constants],
-            "functions": [
-                {
-                    "name": f.name,
-                    "arguments": [render_type(t) for t in f.arg_types],
-                    "result": render_type(f.result_ty),
-                    "doc": f.doc,
-                }
-                for f in self.callback_functions
-            ],
+            "functions": [_describe_function(f) for f in self.callback_functions],
+            "postFunctions": [_describe_function(f) for f in self.post_functions],
             "examples": [{"note": e.note, "query": e.query} for e in self.examples],
         }

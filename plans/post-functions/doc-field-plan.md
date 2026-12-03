@@ -1,0 +1,1 @@
+/home/vidamlinar/.claude/plans/callback-functions-have-doc-resilient-coral.md

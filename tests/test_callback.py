@@ -162,6 +162,18 @@ def test_the_instructions_list_the_callback_functions() -> None:
     assert functions_at < lines.index("### Examples (call `describe` for the full list)")
 
 
+def test_the_instructions_list_the_postprocess_functions() -> None:
+    lines = _database_section("toy", TOY.describe())
+    post_at = lines.index("### Postprocess functions, written `f(x, y)` in `postprocess` only")
+    assert lines[post_at + 1] == "- plus(int, int) : int — a + b"
+    assert lines.count("- plus(int, int) : int — a + b") == 1
+
+
+def test_the_instructions_have_no_postprocess_section_without_post_functions() -> None:
+    lines = _database_section("toy", dataclasses.replace(TOY, post_functions=()).describe())
+    assert "### Postprocess functions, written `f(x, y)` in `postprocess` only" not in lines
+
+
 def test_the_instructions_have_no_functions_section_without_functions() -> None:
     lines = _database_section(
         "toy", dataclasses.replace(TOY, callback_functions=()).describe()

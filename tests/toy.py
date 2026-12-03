@@ -55,6 +55,8 @@ DATABASE = Database(
     domains={"Graph": GRAPH, "Maniplex": MANIPLEX},
     examples=(),
     sql_functions=(SqlFunction("size", (StringType(),), IntType(), "length"),),
-    post_functions=(PostFunction("plus", (IntType(), IntType()), IntType(), plus),),
+    post_functions=(
+        PostFunction("plus", (IntType(), IntType()), IntType(), plus, doc="a + b"),
+    ),
     callback_functions=(CallbackFunction("double", (IntType(),), IntType(), double),),
 )

@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from bridge_mcp.mathql.database import CallbackFunction, SqlFunction
+from bridge_mcp.mathql.database import CallbackFunction, PostFunction, SqlFunction
 from bridge_mcp.mathql.databases.math_data import database
 from bridge_mcp.mathql.execute import compiled_sql_query
 from bridge_mcp.mathql.types import IntType, StringType
@@ -91,6 +91,30 @@ def test_describe_lists_callback_functions() -> None:
     assert described["functions"] == [
         {"name": "double", "arguments": ["int"], "result": "int", "doc": "twice x"}
     ]
+
+
+def test_describe_lists_the_post_functions_apart() -> None:
+    described: Any = database.describe()
+    assert described["postFunctions"] == [
+        {
+            "name": "degree_sum",
+            "arguments": ["list int"],
+            "result": "int",
+            "doc": "the sum of a list of integers, e.g. of a degree sequence (twice the edges)",
+        }
+    ]
+    assert "degree_sum" not in [f["name"] for f in described["functions"]]
+
+
+def test_a_post_function_declared_twice_is_rejected() -> None:
+    twice = (*database.post_functions, *database.post_functions)
+    with pytest.raises(ValueError, match="functions declared twice: degree_sum"):
+        dataclasses.replace(database, post_functions=twice)
+
+
+def test_a_post_function_may_share_a_name_with_a_callback_function() -> None:
+    post_double = PostFunction("double", (IntType(),), IntType(), lambda args: args[0])
+    dataclasses.replace(database, post_functions=(post_double,), callback_functions=(DOUBLE,))
 
 
 def test_a_function_declared_twice_is_rejected() -> None:

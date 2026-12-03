@@ -23,9 +23,17 @@ comparison needs both sides the same type. Call the `grammar` tool for the full
 grammar."""
 
 
+def _function_lines(functions: list[dict[str, Any]]) -> list[str]:
+    """One instruction line per function: its signature and its description."""
+    return [
+        f"- {f['name']}({', '.join(f['arguments'])}) : {f['result']} — {f['doc']}"
+        for f in functions
+    ]
+
+
 def _database_section(name: str, schema: dict[str, Any]) -> list[str]:
-    """The instruction lines for one database: overview, domains, callback functions, two
-    examples."""
+    """The instruction lines for one database: overview, domains, functions, postprocess
+    functions, two examples."""
     lines = [f"## Database `{name}`", schema["overview"], "", "### Domains and fields"]
     for domain in schema["domains"]:
         lines.append(f"- {domain['name']}: {domain['doc']}")
@@ -42,11 +50,10 @@ def _database_section(name: str, schema: dict[str, Any]) -> list[str]:
                 lines.append(f"    {field['label']} → {field['domain']} — {field['doc']}")
     if schema["functions"]:
         lines += ["", "### Functions, written `f(x, y)`"]
-        for function in schema["functions"]:
-            arguments = ", ".join(function["arguments"])
-            lines.append(
-                f"- {function['name']}({arguments}) : {function['result']} — {function['doc']}"
-            )
+        lines += _function_lines(schema["functions"])
+    if schema["postFunctions"]:
+        lines += ["", "### Postprocess functions, written `f(x, y)` in `postprocess` only"]
+        lines += _function_lines(schema["postFunctions"])
     lines += ["", "### Examples (call `describe` for the full list)"]
     for example in schema["examples"][:2]:
         lines.append(f"- {example['note']}: {json.dumps(example['query'])}")
@@ -158,7 +165,8 @@ def register(mcp: MCPServer) -> None:
     @mcp.tool()
     @anticipating(ValueError)
     def describe(database: str | None = None) -> dict[str, object]:
-        """Describe a database: its domains, fields, constants, functions, and examples.
+        """Describe a database: its domains, fields, constants, functions, postprocess
+        functions, and examples.
 
         With no `database`, list the available databases and their overviews.
         """

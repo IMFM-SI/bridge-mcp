@@ -174,6 +174,24 @@ def test_postprocess_appends_its_columns(connection: sqlite3.Connection) -> None
     assert rows == [[("n", 3), ("k", 4), ("m", 8)]]
 
 
+def test_the_degree_sum_is_twice_the_edges(
+    connection: sqlite3.Connection, is_safe_alias: Callable[[str], bool]
+) -> None:
+    rows = run_query(
+        connection,
+        database,
+        is_safe_alias,
+        {
+            "domains": [["g", "Graph"]],
+            "output": [["degrees", "g.degree_sequence"], ["edges", "g.num_edges"]],
+            "condition": "g.num_vertices == 4",
+            "postprocess": [["total", "degree_sum(degrees)"]],
+        },
+    )
+    assert len(rows) == 11  # there are 11 graphs on 4 vertices
+    assert all(dict(row)["total"] == 2 * dict(row)["edges"] for row in rows)
+
+
 def test_a_callback_function_finds_the_complete_graphs(
     connection: sqlite3.Connection, is_safe_alias: Callable[[str], bool]
 ) -> None:
