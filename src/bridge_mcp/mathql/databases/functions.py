@@ -1,10 +1,7 @@
 """Python functions a query can call: callback functions while SQLite reads the rows, and
 postprocess functions after it has returned them."""
 
-from collections.abc import Sequence
-
 from bridge_mcp.mathql.database import CallbackFunction, PostFunction
-from bridge_mcp.mathql.errors import MathQLError
 from bridge_mcp.mathql.types import IntType, ListType
 
 
@@ -21,12 +18,8 @@ NON_EDGES = CallbackFunction(
 )
 
 
-def _degree_sum(args: Sequence[object]) -> object:
-    match args:
-        case [list() as numbers] if all(type(x) is int for x in numbers):
-            return sum(numbers)
-        case _:
-            raise MathQLError("degree_sum expects a list of integers")
+def _degree_sum(numbers: list[int]) -> int:
+    return sum(numbers)
 
 
 DEGREE_SUM = PostFunction(

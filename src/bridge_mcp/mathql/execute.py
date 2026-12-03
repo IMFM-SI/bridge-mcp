@@ -30,6 +30,7 @@ from bridge_mcp.mathql.types import (
     StringType,
     Ty,
 )
+from bridge_mcp.mathql.types import render as render_type
 
 
 def database_path() -> Path:
@@ -230,15 +231,41 @@ class PostEnvironment:
         return PostEnvironment({**self.values, name: value}, self.functions)
 
 
+def _has_type(ty: Ty, value: object) -> bool:
+    """Whether `value` is a decoded value of type `ty`; a boolean is no integer."""
+    match ty:
+        case IntType():
+            return type(value) is int
+        case BoolType():
+            return type(value) is bool
+        case StringType():
+            return type(value) is str
+        case ListType(element):
+            return isinstance(value, list) and all(_has_type(element, v) for v in value)
+        case ProductType(factors):
+            return (
+                isinstance(value, list)
+                and len(value) == len(factors)
+                and all(_has_type(t, v) for t, v in zip(factors, value, strict=True))
+            )
+    assert_never(ty)
+
+
 def _apply(env: PostEnvironment, name: str, args: tuple[object, ...]) -> object:
-    """Apply a postprocess function, reporting whatever the implementation raises as a
-    `MathQLError`."""
+    """Apply a postprocess function. An absent argument yields an absent value without
+    calling the implementation. An argument of the wrong type, and whatever the
+    implementation raises, is reported as a `MathQLError`."""
     match env.functions.get(name):
         case None:
             raise MathQLError(f"unknown function {name}")
         case function:
+            if any(arg is None for arg in args):
+                return None
+            for ty, arg in zip(function.arg_types, args, strict=True):
+                if not _has_type(ty, arg):
+                    raise MathQLError(f"{name} expects {render_type(ty)}, got {arg!r}")
             try:
-                return function.implementation(args)
+                return function.implementation(*args)
             except MathQLError:
                 raise
             except Exception as error:

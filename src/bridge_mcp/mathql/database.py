@@ -84,14 +84,14 @@ class SqlFunction:
 
 @dataclass(frozen=True)
 class PostFunction:
-    """A function callable in the postprocess clause: its MathQL name, its signature, an
-    implementation over the decoded argument values, raising `MathQLError` on an
-    argument it rejects, and a human description."""
+    """A Python function a query can call in the postprocess clause, after SQLite has
+    returned the rows: its MathQL name, its signature, an implementation over the decoded
+    argument values, and a human description."""
 
     name: str
     arg_types: tuple[Ty, ...]
     result_ty: Ty
-    implementation: Callable[[Sequence[object]], object]
+    implementation: Callable[..., object]
     doc: str = ""
 
     def signature(self) -> Signature:

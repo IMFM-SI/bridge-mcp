@@ -113,7 +113,7 @@ def test_a_post_function_declared_twice_is_rejected() -> None:
 
 
 def test_a_post_function_may_share_a_name_with_a_callback_function() -> None:
-    post_double = PostFunction("double", (IntType(),), IntType(), lambda args: args[0])
+    post_double = PostFunction("double", (IntType(),), IntType(), lambda x: x)
     dataclasses.replace(database, post_functions=(post_double,), callback_functions=(DOUBLE,))
 
 

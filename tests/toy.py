@@ -1,7 +1,5 @@
 """The toy database the type-checking, compilation, and postprocess suites share."""
 
-from collections.abc import Sequence
-
 from bridge_mcp.mathql.database import (
     CallbackFunction,
     Column,
@@ -11,7 +9,6 @@ from bridge_mcp.mathql.database import (
     Schema,
     SqlFunction,
 )
-from bridge_mcp.mathql.errors import MathQLError
 from bridge_mcp.mathql.types import BoolType, IntType, ListType, StringType
 
 GRAPH = Schema(
@@ -37,12 +34,8 @@ MANIPLEX = Schema(
 )
 
 
-def plus(args: Sequence[object]) -> object:
-    match args:
-        case [a, b] if type(a) is int and type(b) is int:
-            return a + b
-        case _:
-            raise MathQLError("plus expects two integers")
+def plus(a: int, b: int) -> int:
+    return a + b
 
 
 def double(x: int) -> int:
